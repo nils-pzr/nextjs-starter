@@ -1,0 +1,48 @@
+name: nextjs-saas-starter
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    ports:
+      # Bound to loopback only — never exposed on 0.0.0.0.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Postgres 18+ stores data in a major-version subdirectory; mount the
+      # parent (NOT /var/lib/postgresql/data, which errors on the v18 image).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-app}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Opt-in fully-containerized dev: `docker compose --profile full up --build`.
+  # Default dev runs Postgres here + the app on the host (`pnpm dev`) for fast HMR.
+  app:
+    profiles: ["full"]
+    build:
+      context: .
+      target: builder
+    command: pnpm dev
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
+    env_file:
+      - .env
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

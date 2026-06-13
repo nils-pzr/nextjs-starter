@@ -1,0 +1,49 @@
+# Keep the build context small and free of secrets. Anything not needed by
+# `pnpm install` + `next build` should be excluded.
+
+# Dependencies & build output (reinstalled / regenerated inside the image)
+node_modules
+.pnp
+.pnp.*
+.next
+out
+build
+coverage
+*.tsbuildinfo
+
+# Version control & CI
+.git
+.gitignore
+.github
+
+# Secrets — never copy real env files into an image. Keep the example only
+# (it documents the contract and contains no secrets).
+.env*
+!.env.example
+
+# Tests & test artefacts (not needed to build or run the server)
+e2e
+test
+tests
+playwright-report
+test-results
+vitest.config.*
+playwright.config.*
+
+# Editor / OS cruft
+.idea
+.vscode
+.DS_Store
+
+# Docker & compose files (not part of the app build context)
+Dockerfile*
+.dockerignore
+docker-compose*
+
+# Docs
+README.md
+SECURITY.md
+*.md
+
+# NOTE: drizzle/ is intentionally NOT ignored — it holds the SQL migrations
+# that the one-shot migrate service runs against the database.

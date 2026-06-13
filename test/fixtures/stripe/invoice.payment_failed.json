@@ -1,0 +1,24 @@
+{
+  "id": "evt_invoice_payment_failed_1",
+  "object": "event",
+  "type": "invoice.payment_failed",
+  "api_version": "2026-05-27.dahlia",
+  "created": 1750000300,
+  "data": {
+    "object": {
+      "id": "in_test_123",
+      "object": "invoice",
+      "status": "open",
+      "customer": "cus_test_123",
+      "parent": {
+        "type": "subscription_details",
+        "subscription_details": {
+          "subscription": "sub_test_123",
+          "metadata": {
+            "userId": "user_test_1"
+          }
+        }
+      }
+    }
+  }
+}

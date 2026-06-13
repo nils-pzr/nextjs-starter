@@ -1,0 +1,113 @@
+# ──────────────────────────────────────────────────────────────────────────
+#  Production-ish single-host deployment.
+#
+#    docker compose -f docker-compose.prod.yml up -d --build
+#
+#  Stack:
+#    * db       — Postgres 18, NOT published (internal network only).
+#    * migrate  — one-shot job: applies SQL migrations, then exits. The app
+#                 waits for it to finish successfully before starting.
+#    * app      — the lean standalone Next.js server (default Dockerfile target).
+#
+#  ┌────────────────────────────────────────────────────────────────────────┐
+#  │  TLS / reverse proxy: the app speaks plain HTTP on :3000 and is NOT     │
+#  │  exposed on the host here. Put it behind a reverse proxy (Caddy,        │
+#  │  Traefik, nginx, or a managed load balancer) that terminates TLS and    │
+#  │  forwards to `app:3000`. Set NEXT_PUBLIC_APP_URL / BETTER_AUTH_URL to   │
+#  │  the public https:// origin in .env.production.                         │
+#  └────────────────────────────────────────────────────────────────────────┘
+#
+#  ALL config & secrets come from `.env.production` (NOT committed). Every
+#  service loads it via `env_file`, so the values inside the containers are
+#  exactly what you put in that one file — there is NO host-time `${...}`
+#  interpolation to get out of sync. Your `.env.production` MUST define:
+#    POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB  (initialize the db), and
+#    DATABASE_URL=postgres://<user>:<password>@db:5432/<db>  (the app/migrate
+#    connection — host is the internal service name `db`, creds must match the
+#    POSTGRES_* values above).
+#  See .env.example for the full contract.
+# ──────────────────────────────────────────────────────────────────────────
+
+name: nextjs-saas-starter-prod
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    # POSTGRES_USER/PASSWORD/DB come from .env.production (container env), so
+    # the db is initialized with the SAME credentials the app connects with.
+    env_file:
+      - .env.production
+    # No `ports:` — the database is reachable only on the internal Docker
+    # network (as `db:5432`), never published to the host.
+    volumes:
+      # Postgres 18+ keeps data in a major-version subdir; mount the PARENT.
+      # Mounting /var/lib/postgresql/data errors on the v18 image.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # $$ escapes Compose interpolation so the shell INSIDE the container
+      # expands these from the container env (loaded from .env.production).
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # One-shot migration runner. Built from the `builder` stage because it needs
+  # pnpm + tsx + drizzle-kit (the lean runtime image does not ship them). Runs
+  # `pnpm db:migrate` against the connection in .env.production, then exits 0.
+  # Because it runs as a single job (NOT per-replica), it is safe to scale
+  # `app` freely.
+  migrate:
+    build:
+      context: .
+      target: builder
+    image: nextjs-saas-starter-migrate:latest
+    command: pnpm db:migrate
+    env_file:
+      - .env.production
+    depends_on:
+      db:
+        condition: service_healthy
+    # Do not restart a successful one-shot job; only retry on actual failure.
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      # Default target = the lean `runner` stage (CMD ["node","server.js"]).
+    image: nextjs-saas-starter:latest
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+    # Not published to the host — reached via the reverse proxy on the network.
+    # To expose directly for testing, uncomment (bind to loopback):
+    #   ports:
+    #     - "127.0.0.1:3000:3000"
+    expose:
+      - "3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        # Start the app only after migrations have completed successfully.
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  pgdata:

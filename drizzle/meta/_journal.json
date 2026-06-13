@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1781344659453,
+      "tag": "0000_wakeful_silk_fever",
+      "breakpoints": true
+    }
+  ]
+}

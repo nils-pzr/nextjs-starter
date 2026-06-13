@@ -1,0 +1,20 @@
+{
+  "id": "evt_checkout_completed_1",
+  "object": "event",
+  "type": "checkout.session.completed",
+  "api_version": "2026-05-27.dahlia",
+  "created": 1750000000,
+  "data": {
+    "object": {
+      "id": "cs_test_a1b2c3",
+      "object": "checkout.session",
+      "mode": "subscription",
+      "status": "complete",
+      "customer": "cus_test_123",
+      "subscription": "sub_test_123",
+      "metadata": {
+        "userId": "user_test_1"
+      }
+    }
+  }
+}

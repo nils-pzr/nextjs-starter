@@ -1,0 +1,33 @@
+{
+  "id": "evt_subscription_updated_1",
+  "object": "event",
+  "type": "customer.subscription.updated",
+  "api_version": "2026-05-27.dahlia",
+  "created": 1750000100,
+  "data": {
+    "object": {
+      "id": "sub_test_123",
+      "object": "subscription",
+      "status": "active",
+      "customer": "cus_test_123",
+      "cancel_at_period_end": false,
+      "metadata": {
+        "userId": "user_test_1"
+      },
+      "items": {
+        "object": "list",
+        "data": [
+          {
+            "id": "si_test_1",
+            "object": "subscription_item",
+            "current_period_end": 1752592000,
+            "price": {
+              "id": "price_pro_monthly",
+              "object": "price"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
