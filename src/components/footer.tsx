@@ -22,6 +22,7 @@ const COLUMNS: FooterColumn[] = [
   {
     heading: "Legal",
     links: [
+      { href: "/legal-notice", label: "Legal Notice" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
     ],
